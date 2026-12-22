@@ -14,6 +14,27 @@ function getOpenAI() {
   return openai;
 }
 
+// Reasoning models only accept a custom temperature when reasoning is off,
+// and hidden reasoning tokens are billed (and count against the cap) as output.
+async function createChatCompletion({
+  model,
+  messages,
+  temperature,
+  maxTokens,
+  reasoningEffort,
+}) {
+  const params = { model, messages };
+
+  if (reasoningEffort) params.reasoning_effort = reasoningEffort;
+  if (temperature !== undefined && (!reasoningEffort || reasoningEffort === "none")) {
+    params.temperature = temperature;
+  }
+  if (maxTokens) params.max_completion_tokens = maxTokens;
+
+  return getOpenAI().chat.completions.create(params);
+}
+
 module.exports = {
   getOpenAI,
+  createChatCompletion,
 };

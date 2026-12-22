@@ -3,7 +3,7 @@ const User = require("../../models/user.js");
 const Story = require("../../models/story.js");
 const Prompt = require("../../models/prompt.js");
 const Subscription = require("../../models/subscription.js");
-const { getOpenAI } = require("../../configs/openai.js");
+const { getOpenAI, createChatCompletion } = require("../../configs/openai.js");
 const { configurations } = require("../../configs/config.js");
 const {
   truncateToMaxWords,
@@ -111,10 +111,12 @@ const createStory = async (req, res) => {
     }
     const prompt = `${promptDoc.prompt}\n"${story}"`;
 
-    const completion = await getOpenAI().chat.completions.create({
+    const completion = await createChatCompletion({
       model: configurations.openAiChatModel,
       messages: [{ role: "user", content: prompt }],
       temperature: 0.7,
+      maxTokens: 1000,
+      reasoningEffort: configurations.openAiChatReasoningEffort,
     });
 
     const gptResponse = completion.choices[0]?.message?.content;
@@ -229,10 +231,12 @@ const generateStory = async (req, res) => {
     const enhancementPrompt =
       `${storyPart}\n\n${qaPart}\n\nNarrative Instructions:${basePrompt}\n\nLayout & Framework Instructions:${frameworkPrompt}`.trim();
 
-    const completion = await getOpenAI().chat.completions.create({
+    const completion = await createChatCompletion({
       model: configurations.openAiStoryModel,
       messages: [{ role: "user", content: enhancementPrompt }],
       temperature: 0.8,
+      maxTokens: 8000,
+      reasoningEffort: configurations.openAiStoryReasoningEffort,
     });
 
     let enhancedStory = completion.choices?.[0]?.message?.content;
@@ -738,10 +742,12 @@ const chatMemory = async (req, res) => {
         .map((m) => ({ role: m.role, content: String(m.content || "") })),
     ];
 
-    const completion = await getOpenAI().chat.completions.create({
+    const completion = await createChatCompletion({
       model: configurations.openAiChatModel,
       messages: chatMessages,
       temperature: 0.8,
+      maxTokens: 800,
+      reasoningEffort: configurations.openAiChatReasoningEffort,
     });
 
     const rawReply = completion.choices?.[0]?.message?.content?.trim();
@@ -833,10 +839,12 @@ const generateStoryFromConversation = async (req, res) => {
     const enhancementPrompt =
       `${conversationPart}\n\nNarrative Instructions:${basePrompt}\n\nLayout & Framework Instructions:${frameworkPrompt}`.trim();
 
-    const completion = await getOpenAI().chat.completions.create({
+    const completion = await createChatCompletion({
       model: configurations.openAiStoryModel,
       messages: [{ role: "user", content: enhancementPrompt }],
       temperature: 0.8,
+      maxTokens: 8000,
+      reasoningEffort: configurations.openAiStoryReasoningEffort,
     });
 
     let enhancedStory = completion.choices?.[0]?.message?.content;
